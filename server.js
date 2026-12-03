@@ -22,7 +22,8 @@ const path = require('path');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const ADMIN_PIN = '8888';
+const ADMIN_PIN = process.env.ADMIN_PIN || '8888';
+const LEGACY_SESSION = crypto.randomBytes(32).toString('hex');
 const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
 
 // ---------- request diagnostics (helps debug calendar clients that fail) ----------
@@ -51,14 +52,16 @@ function loadData() {
   try {
     return JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
   } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
     return { orders: [] };
   }
 }
 function saveData(db) {
   try {
-    fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2), 'utf8');
+    fs.writeFileSync(DATA_FILE + '.tmp', JSON.stringify(db, null, 2), 'utf8');
+    fs.renameSync(DATA_FILE + '.tmp', DATA_FILE);
   } catch (e) {
-    console.error('saveData failed:', e.message);
+    throw new Error('数据保存失败');
   }
 }
 const uid = () => crypto.randomBytes(8).toString('hex');
@@ -80,7 +83,7 @@ function readBody(req) {
 }
 function isAdmin(req) {
   const cookies = req.headers.cookie || '';
-  return cookies.split(/;\s*/).some((c) => c === 'admin=1');
+  return cookies.split(/;\s*/).some((c) => c === 'admin=' + LEGACY_SESSION);
 }
 function esc(s) {
   return String(s == null ? '' : s)
@@ -88,15 +91,12 @@ function esc(s) {
     .replace(/\r?\n/g, '\\n');
 }
 function icsFold(line) {
-  // fold at 74 chars per RFC 5545
-  if (line.length <= 74) return line;
-  let out = line.slice(0, 74);
-  let rest = line.slice(74);
-  while (rest.length > 0) {
-    out += '\r\n ' + rest.slice(0, 73);
-    rest = rest.slice(73);
+  let result = '', current = '';
+  for (const char of line) {
+    if (Buffer.byteLength(current + char, 'utf8') > 74) { result += current + '\r\n'; current = ' '; }
+    current += char;
   }
-  return out;
+  return result + current;
 }
 function icsDate(d) {
   // d: 'YYYY-MM-DD' -> 'YYYYMMDD'
@@ -144,7 +144,7 @@ function buildIcs(order, origin) {
     lines.push('BEGIN:VALARM');
     lines.push('ACTION:DISPLAY');
     lines.push(icsFold('DESCRIPTION:' + esc('今天到期：' + base)));
-    lines.push('TRIGGER:-PT9H');
+    lines.push('TRIGGER:PT9H');
     lines.push('END:VALARM');
     lines.push('END:VEVENT');
     // advance-notice event (guarantees a visible alert on Google Calendar too)
@@ -164,13 +164,13 @@ function buildIcs(order, origin) {
       lines.push('BEGIN:VALARM');
       lines.push('ACTION:DISPLAY');
       lines.push(icsFold('DESCRIPTION:' + esc(rd + ' 天后补款：' + base)));
-      lines.push('TRIGGER:-PT9H');
+      lines.push('TRIGGER:PT9H');
       lines.push('END:VALARM');
       lines.push('END:VEVENT');
     }
   }
   lines.push('END:VCALENDAR');
-  return lines.map(icsFold).join('\r\n') + '\r\n';
+  return lines.join('\r\n') + '\r\n';
 }
 
 // ---------- pages ----------
@@ -496,12 +496,15 @@ function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;'
 </body>
 </html>`;
 
+const handleBatches = require('./batches')({loadData,saveData,readBody,json,buildIcs});
+
 // ---------- server ----------
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
 
   try {
+    if (await handleBatches(req,res,url)) return;
     logReq(req, url);
 
     // diagnostics: recent requests (protected by key)
@@ -514,7 +517,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/login' && req.method === 'POST') {
       const b = await readBody(req);
       if (String(b.pin) === ADMIN_PIN) {
-        res.setHeader('Set-Cookie', 'admin=1; HttpOnly; Path=/; Max-Age=2592000; SameSite=Lax');
+        res.setHeader('Set-Cookie', 'admin=' + LEGACY_SESSION + '; HttpOnly; Path=/; Max-Age=2592000; SameSite=Lax');
         json(res, 200, { ok: true });
       } else {
         json(res, 401, { error: '口令不对' });

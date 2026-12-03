@@ -1,0 +1,32 @@
+const {test,after}=require('node:test');
+const assert=require('node:assert/strict');
+const {spawn}=require('node:child_process');
+const fs=require('node:fs');const os=require('node:os');const path=require('node:path');
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pay-reminder-'));const port=31000+Math.floor(Math.random()*10000);
+const child=spawn(process.execPath,['server.js'],{env:{...process.env,PORT:String(port),DATA_FILE:path.join(dir,'data.json'),ADMIN_PIN:'test-secret',PUBLIC_BASE_URL:'https://example.com'}});
+let output='';child.stderr.on('data',d=>output+=d);
+after(()=>{child.kill();fs.rmSync(dir,{recursive:true,force:true});});
+const ready=new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error(output||'startup timeout')),5000);child.stdout.on('data',()=>{clearTimeout(t);resolve();});child.on('error',reject);});
+let token='';async function api(p,method='GET',body){return fetch(`http://localhost:${port}${p}`,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});}
+test('batch lifecycle, stable calendar identity, QR, validation and auth',async()=>{
+await ready;
+assert.equal((await api('/api/v2/batches')).status,401);
+assert.equal((await fetch(`http://localhost:${port}/api/orders`,{headers:{Cookie:'admin=1'}})).status,401);
+token=(await (await api('/api/v2/login','POST',{pin:'test-secret'})).json()).token;assert.ok(token);
+assert.equal((await api('/api/v2/batches','POST',{name:'测试',due:'2027-02-30',remindDays:3})).status,400);
+const b=(await (await api('/api/v2/batches','POST',{name:'咖啡礼盒',due:'2099-12-20',remindDays:3,note:'前往原平台'})).json()).batch;
+const feed='/calendar/'+b.token+'.ics';let ics=await (await api(feed)).text();assert.match(ics,/DTSTART;VALUE=DATE:20991220/);assert.match(ics,/TRIGGER:PT9H/);
+const uid=ics.match(/UID:([^\r]+)/)[1];
+assert.equal((await api('/api/v2/batches/'+b.id,'PUT',{name:'咖啡礼盒改期',due:'2099-12-25',remindDays:1})).status,200);
+ics=await (await api(feed)).text();assert.ok(ics.includes('UID:'+uid));assert.match(ics,/SEQUENCE:1/);assert.match(ics,/DTSTART;VALUE=DATE:20991225/);assert.doesNotMatch(ics,/20991220/);
+for(const line of ics.split('\r\n')) assert.ok(Buffer.byteLength(line)<=75);
+const qr=await api('/api/v2/batches/'+b.id+'/qr');assert.equal(qr.status,200);assert.equal(qr.headers.get('content-type'),'image/png');assert.equal(new Uint8Array(await qr.arrayBuffer())[0],137);
+await api('/api/v2/batches/'+b.id,'PUT',{name:'仅当天',due:'2099-12-25',remindDays:0});
+ics=await (await api(feed)).text();const adv=ics.match(/BEGIN:VEVENT\r\n(?:(?!END:VEVENT)[\s\S])*?-adv@payreminder(?:(?!END:VEVENT)[\s\S])*?END:VEVENT/)[0];assert.match(adv,/STATUS:CANCELLED/);assert.doesNotMatch(adv,/VALARM/);
+await api('/api/v2/batches/'+b.id,'PUT',{action:'cancel'});ics=await (await api(feed)).text();assert.match(ics,/STATUS:CANCELLED/);assert.doesNotMatch(ics,/VALARM/);
+assert.equal((await (await api('/api/v2/public/'+b.token)).json()).batch.status,'cancelled');
+assert.equal((await api('/api/v2/batches/'+b.id,'PUT',{name:'重开',due:'2099-12-30',remindDays:3})).status,400);
+assert.equal((await api(feed,'HEAD')).status,200);
+assert.equal((await api('/api/v2/public/'+'f'.repeat(32))).status,404);
+assert.equal((await api('/b/'+b.token)).status,200);
+});
