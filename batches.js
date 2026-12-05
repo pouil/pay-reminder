@@ -5,9 +5,10 @@ const path = require('path');
 const sessions = new Map();
 const attempts = new Map();
 const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+const cancelEvent = event => event.replace(/STATUS:CANCELLED\r\n/g, '').replace('BEGIN:VEVENT', 'BEGIN:VEVENT\r\nSTATUS:CANCELLED').replace(/BEGIN:VALARM[\s\S]*?END:VALARM\r\n/g, '');
 const status = b => b.cancelled ? 'cancelled' : b.due < today() ? 'ended' : 'active';
 function validate(b) {
-  if (!b.name || typeof b.name !== 'string' || b.name.length > 80) throw Error('请填写批次名称（最多80字）');
+  if (!b.name || typeof b.name !== 'string' || !b.name.trim() || b.name.length > 80) throw Error('请填写批次名称（最多80字）');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(b.due) || !Number.isFinite(Date.parse(b.due)) || new Date(b.due).toISOString().slice(0,10) !== b.due) throw Error('请选择有效截止日期');
   if (!Number.isInteger(Number(b.remindDays)) || Number(b.remindDays) < 0 || Number(b.remindDays) > 60) throw Error('提前提醒须为0至60天');
   return {name:b.name.trim(), due:b.due, remindDays:Number(b.remindDays), note:String(b.note || '').slice(0,500)};
@@ -39,8 +40,8 @@ module.exports = ({loadData, saveData, readBody, json, buildIcs}) => async (req,
       // Stable UIDs survive rescheduling. Cancelled feeds retain tombstones and no alarms.
       const order={item:b.name,updatedAt:b.updatedAt, reminders:[{id:b.id,title:'补款',due:b.due,remindDays:b.remindDays || 1,note:b.note,seq:b.seq,updatedAt:b.updatedAt}]};
       let ics=buildIcs(order,'');
-      if(!b.remindDays) ics=ics.replace(/BEGIN:VEVENT\r\n[\s\S]*?END:VEVENT\r\n/g, event => event.includes('-adv@payreminder') ? event.replace('BEGIN:VEVENT','BEGIN:VEVENT\r\nSTATUS:CANCELLED').replace(/BEGIN:VALARM[\s\S]*?END:VALARM\r\n/g,'') : event);
-      if(b.cancelled) ics=ics.replace(/BEGIN:VALARM[\s\S]*?END:VALARM\r\n/g,'').replace(/BEGIN:VEVENT/g,'BEGIN:VEVENT\r\nSTATUS:CANCELLED');
+      if(!b.remindDays) ics=ics.replace(/BEGIN:VEVENT\r\n[\s\S]*?END:VEVENT\r\n/g, event => event.includes('-adv@payreminder') ? cancelEvent(event) : event);
+      if(b.cancelled) ics=ics.replace(/BEGIN:VEVENT\r\n[\s\S]*?END:VEVENT\r\n/g, cancelEvent);
       res.writeHead(200,{'Content-Type':'text/calendar; charset=utf-8'}); res.end(req.method==='HEAD'?'':ics);
     } else json(res,200,{batch:{name:b.name,due:b.due,note:b.note,remindDays:b.remindDays,status:status(b)},feed:'/calendar/'+b.token+'.ics'});
     return true;

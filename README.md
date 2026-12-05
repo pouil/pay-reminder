@@ -4,6 +4,8 @@
 
 完整操作、配置、设备与网络限制见 **[部署与使用手册](docs/OPERATIONS.md)**。旧版说明仅作为历史参考，当前交付以本文顶部及该手册为准。
 
+当前完成项与最后的真机验收步骤见 [MVP状态清单](docs/STATUS.md)。配置参考见 [.env.example](.env.example)（需手动设置，不会自动加载）。
+
 ## 运行后端
 
 需要 Node.js 20+。首次运行 `npm ci`，然后在 PowerShell 设置：

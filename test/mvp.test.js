@@ -14,6 +14,7 @@ assert.equal((await api('/api/v2/batches')).status,401);
 assert.equal((await fetch(`http://localhost:${port}/api/orders`,{headers:{Cookie:'admin=1'}})).status,401);
 token=(await (await api('/api/v2/login','POST',{pin:'test-secret'})).json()).token;assert.ok(token);
 assert.equal((await api('/api/v2/batches','POST',{name:'测试',due:'2027-02-30',remindDays:3})).status,400);
+assert.equal((await api('/api/v2/batches','POST',{name:'   ',due:'2099-12-20',remindDays:3})).status,400);
 const b=(await (await api('/api/v2/batches','POST',{name:'咖啡礼盒',due:'2099-12-20',remindDays:3,note:'前往原平台'})).json()).batch;
 const feed='/calendar/'+b.token+'.ics';let ics=await (await api(feed)).text();assert.match(ics,/DTSTART;VALUE=DATE:20991220/);assert.match(ics,/TRIGGER:PT9H/);
 const uid=ics.match(/UID:([^\r]+)/)[1];
@@ -24,9 +25,16 @@ const qr=await api('/api/v2/batches/'+b.id+'/qr');assert.equal(qr.status,200);as
 await api('/api/v2/batches/'+b.id,'PUT',{name:'仅当天',due:'2099-12-25',remindDays:0});
 ics=await (await api(feed)).text();const adv=ics.match(/BEGIN:VEVENT\r\n(?:(?!END:VEVENT)[\s\S])*?-adv@payreminder(?:(?!END:VEVENT)[\s\S])*?END:VEVENT/)[0];assert.match(adv,/STATUS:CANCELLED/);assert.doesNotMatch(adv,/VALARM/);
 await api('/api/v2/batches/'+b.id,'PUT',{action:'cancel'});ics=await (await api(feed)).text();assert.match(ics,/STATUS:CANCELLED/);assert.doesNotMatch(ics,/VALARM/);
+for(const event of ics.split('BEGIN:VEVENT').slice(1)) assert.equal((event.match(/STATUS:CANCELLED/g)||[]).length,1);
 assert.equal((await (await api('/api/v2/public/'+b.token)).json()).batch.status,'cancelled');
 assert.equal((await api('/api/v2/batches/'+b.id,'PUT',{name:'重开',due:'2099-12-30',remindDays:3})).status,400);
 assert.equal((await api(feed,'HEAD')).status,200);
 assert.equal((await api('/api/v2/public/'+'f'.repeat(32))).status,404);
 assert.equal((await api('/b/'+b.token)).status,200);
+const stored=JSON.parse(fs.readFileSync(path.join(dir,'data.json'),'utf8'));
+stored.batches.push({...stored.batches[0],id:'e'.repeat(32),token:'e'.repeat(32),cancelled:false,due:'2020-01-01'});
+fs.writeFileSync(path.join(dir,'data.json'),JSON.stringify(stored));
+assert.equal((await (await api('/api/v2/public/'+'e'.repeat(32))).json()).batch.status,'ended');
+assert.equal((await api('/api/v2/batches/'+'e'.repeat(32),'PUT',{name:'过期重开',due:'2099-12-20',remindDays:1})).status,400);
+
 });
