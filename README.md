@@ -8,6 +8,8 @@
 
 公网部署的配置与逐步操作见 [部署手册](docs/DEPLOY.md)（需连接托管账号并确认费用；尚未部署）。
 
+仅用于课程演示时，优先阅读 [免费演示步骤](docs/FREE-DEMO.md)，使用 render-demo.yaml；免费服务休眠会丢失批次数据，不能用于长期提醒。
+
 ## 运行后端
 
 需要 Node.js 20+。首次运行 `npm ci`，然后在 PowerShell 设置：

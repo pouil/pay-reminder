@@ -1,0 +1,17 @@
+# FREE disposable demo. Local data is lost on sleep/restart/redeploy.
+services:
+  - type: web
+    name: pay-reminder-demo
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: ADMIN_PIN
+        generateValue: true
+      - key: DEBUG_KEY
+        generateValue: true
+      - key: PUBLIC_BASE_URL
+        sync: false
