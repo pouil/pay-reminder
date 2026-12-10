@@ -6,6 +6,8 @@
 
 当前完成项与最后的真机验收步骤见 [MVP状态清单](docs/STATUS.md)。配置参考见 [.env.example](.env.example)（需手动设置，不会自动加载）。
 
+公网部署的配置与逐步操作见 [部署手册](docs/DEPLOY.md)（需连接托管账号并确认费用；尚未部署）。
+
 ## 运行后端
 
 需要 Node.js 20+。首次运行 `npm ci`，然后在 PowerShell 设置：
