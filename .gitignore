@@ -16,3 +16,6 @@ Thumbs.db
 .env
 .env.local
 data.json.tmp
+
+# WeChat developer tool local settings
+miniprogram/project.private.config.json
