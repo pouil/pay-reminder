@@ -62,6 +62,14 @@ APK 位于 `android/app/build/outputs/apk/debug/app-debug.apk`。也可以直接
 
 Render 只运行 Node.js 后端、买家页面和日历源，不托管 APK。`render-demo.yaml` 适用于会休眠并丢失数据的免费演示；`render.yaml` 适用于带持久磁盘的付费单实例部署。更新 `main` 后，Render 是否需要重新部署取决于服务的自动部署设置。
 
+## 下载 Android APK
+
+[下载 Pay Reminder Android v1.0.0](https://github.com/pouil/pay-reminder/releases/download/v1.0.0-android/app-debug.apk)
+
+查看全部 [GitHub Releases](https://github.com/pouil/pay-reminder/releases)。
+
+该附件是用于课程演示和测试的 Debug APK。
+
 ## 批次订阅与原生微信商家小程序（原有流程）
 
 本版本保留原有订单网页和买家日历地址，并提供独立的批次功能。买家无需安装应用或注册，通过系统日历订阅持续接收提醒；商家端为原生微信小程序，不是网页套壳。

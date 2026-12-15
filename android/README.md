@@ -2,6 +2,14 @@
 
 Android 商家端连接现有 Node.js 后端，面向“先收定金、后收尾款”的单商家。商家先创建订单，再为同一订单添加多条补款日程，并可逐条编辑或删除。由Android Studio 规范开发
 
+## 下载 Android APK
+
+[下载 Pay Reminder Android v1.0.0](https://github.com/pouil/pay-reminder/releases/download/v1.0.0-android/app-debug.apk)
+
+查看全部 [GitHub Releases](https://github.com/pouil/pay-reminder/releases)。
+
+该附件是用于课程演示和测试的 Debug APK。
+
 ## 业务流程
 
 1. 商家输入服务器地址和管理口令。
