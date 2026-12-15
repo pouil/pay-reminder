@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.Payreminder" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">#F3F5F1</item>
+        <item name="android:colorAccent">#245D46</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
