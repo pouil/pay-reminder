@@ -1,6 +1,6 @@
 # Pay Reminder Merchant for Android
 
-Android 商家端连接现有 Node.js 后端，面向“先收定金、后收尾款”的单商家。商家先创建订单，再为同一订单添加多条补款日程，并可逐条编辑或删除。
+Android 商家端连接现有 Node.js 后端，面向“先收定金、后收尾款”的单商家。商家先创建订单，再为同一订单添加多条补款日程，并可逐条编辑或删除。由Android Studio 规范开发
 
 ## 业务流程
 
