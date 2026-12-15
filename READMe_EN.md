@@ -45,6 +45,12 @@ The Android app is the merchant client. Buyers still do not need to install an a
 
 See the [Android Architecture](android/docs/ARCHITECTURE.md) for the layered structure, screen flow, and data model, the [Android README](android/README.md) for complete setup instructions, and the [Android Test Report](android/docs/TEST_CASES.md) for test results and known limitations.
 
+## Download the Android APK
+
+[Download Pay Reminder Android v1.0.0](https://github.com/pouil/pay-reminder/releases/download/v1.0.0-android/app-debug.apk)
+
+See all [GitHub Releases](https://github.com/pouil/pay-reminder/releases).
+
 ### Build and Run
 
 First start the Node.js backend from the repository root using the instructions below and set `ADMIN_PIN`. Then build the Android Debug APK in PowerShell:
@@ -54,7 +60,6 @@ cd android
 .\gradlew.bat assembleDebug
 ```
 
-The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. Alternatively, open `android/` directly in Android Studio and run the `app` configuration.
 
 - **Local emulator**: The default address is `http://127.0.0.1:3000`. When using a local backend, first run `adb reverse tcp:3000 tcp:3000`. Port forwarding may need to be recreated after the emulator restarts.
 - **Physical phone connecting to a local backend**: Enter the computer's LAN address. The phone and computer must be on the same network.
